@@ -10,24 +10,36 @@ const START_SECONDS = 5;
 const PLAY_SECONDS = 26;
 const END_LIMIT_SECONDS = 600;
 
-export function stageShot(world, input, renderer, name, random) {
-  if (name === 'start') {
-    renderer.draw(world, SCREEN_TITLE);
-    return;
+function autopilot(world) {
+  const p = world.player;
+  let dir = 0;
+  for (const o of world.objects) {
+    if (o.kind !== KIND_BLOCK) continue;
+    if (o.y + o.size > p.y - 40 && o.y < p.y + p.height + 40) {
+      if (Math.abs(o.x - p.x) < 90) dir = o.x > p.x ? -1 : 1;
+    }
   }
-  if (name === 'play') {
-    for (let t = 0; t < PLAY_SECONDS; t += STEP) stepOnce(world, input, STEP);
-    renderer.draw(world, SCREEN_PLAY);
-    return;
-  }
-  if (name === 'end') {
-    for (let t = 0; t < END_LIMIT_SECONDS && !world.over; t += STEP) stepOnce(world, input, STEP);
-    renderer.draw(world, SCREEN_OVER);
-    return;
-  }
+  return dir;
 }
 
-function stepOnce(world, input, dt) {
-  const events = world.step(world, input, dt);
-  if (events & EVENT_OVER) world.over = true;
+export function stageShot(name, freshWorld, renderer) {
+  if (name === 'start') {
+    const world = freshWorld(1);
+    renderer.draw(SCREEN_TITLE, world, 0);
+    renderer.draw(SCREEN_TITLE, world, 0);
+    return true;
+  }
+  if (name === 'play' || name === 'end') {
+    const world = freshWorld(1);
+    const limit = name === 'play' ? PLAY_SECONDS : END_LIMIT_SECONDS;
+    let t = 0;
+    while (t < limit && !(world.events & EVENT_OVER)) {
+      world.step(STEP, autopilot(world));
+      t += STEP;
+    }
+    renderer.draw(SCREEN_PLAY, world, 0);
+    renderer.draw(SCREEN_PLAY, world, 0);
+    return true;
+  }
+  return false;
 }

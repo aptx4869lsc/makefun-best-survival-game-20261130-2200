@@ -10,64 +10,31 @@ export const PLAYER = {
   width: 26,
   height: 46,
   speed: 268,
-  jumpSpeed: 396,
-  gravity: 1180,
+  jump: 620,
+  gravity: 1500,
   maxHealth: 100,
   maxHunger: 100,
-  hungerRate: 1.05,
-  hungerDamage: 9,
+  hungerRate: 0.55,
+  regen: 1.6,
 };
 
-export const DAY = { length: 96, nightStart: 0.66, nightEnd: 0.9 };
+export const DAY_LENGTH = 96;
 
 export const PALETTE = {
-  daySky: ['#7fc4e8', '#dff1f2'],
-  nightSky: ['#141a33', '#2b2350'],
-  ground: '#4a3b2a',
-  grass: '#6f9c3c',
-  wood: '#8a5a2b',
-  stone: '#8d8d94',
-  ember: '#ff8b3d',
-  emberHot: '#ffd166',
-  player: '#f2e3c4',
-  playerDark: '#3b2b52',
-  hud: '#101018',
-  hudLine: '#e8ddc8',
+  skyDay: '#8fd3e8',
+  skyDusk: '#e8a25f',
+  skyNight: '#1c2340',
+  ground: '#4a3526',
+  grass: '#5d8f3c',
+  wood: '#7a5230',
+  stone: '#8b8f96',
+  ember: '#ff8c3b',
+  player: '#f2e8d5',
+  hud: '#101820',
 };
 
-export const FONT = '16px "Trebuchet MS", sans-serif';
+export const FONT = '16px monospace';
 
 export const LIVES = 3;
 
 export const BEST_KEY = 'emberfall.best';
-
-export const KIND_LOG = 0;
-export const KIND_BERRY = 1;
-export const KIND_STONE = 2;
-export const KIND_WOOD = 3;
-export const KIND_EMBER = 4;
-
-export const ITEM = {
-  log: { id: 'log', name: 'Log', color: PALETTE.wood },
-  stone: { id: 'stone', name: 'Stone', color: PALETTE.stone },
-  wood: { id: 'wood', name: 'Wood', color: PALETTE.wood },
-  ember: { id: 'ember', name: 'Ember', color: PALETTE.ember },
-  berry: { id: 'berry', name: 'Berry', color: '#c33a55' },
-};
-
-export const RECIPES = [
-  { id: 'axe', name: 'Axe', cost: { log: 2, stone: 1 }, tool: true },
-  { id: 'torch', name: 'Torch', cost: { wood: 1, ember: 1 }, light: true },
-  { id: 'campfire', name: 'Campfire', cost: { log: 3, stone: 2 }, build: true },
-  { id: 'wall', name: 'Wall', cost: { log: 4 }, build: true },
-];
-
-export const POOL_SIZE = 96;
-
-export const BLOCK = { size: 22, fall: 148 };
-
-export const LEVEL = { start: 1, perMinute: 1 };
-
-export const EVENT_HIT = 1;
-export const EVENT_COIN = 2;
-export const EVENT_OVER = 4;

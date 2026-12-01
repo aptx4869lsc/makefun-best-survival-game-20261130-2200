@@ -11,73 +11,55 @@ import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
 
-const canvas = document.querySelector('#game');
-const status = document.querySelector('#status');
-const params = new URLSearchParams(location.search);
-const seed = Number(params.get('seed') || 1);
-const shot = params.get('shot') || '';
-const random = createRandom(seed);
-const world = createWorld(random);
-const input = createInput(window);
+const canvas = document.getElementById('game');
+const status = document.getElementById('status');
 const renderer = createRenderer(canvas);
+const input = createInput(window);
 
+let world = null;
 let screen = SCREEN_TITLE;
+let best = Number(localStorage.getItem(BEST_KEY) || 0);
+let acc = 0;
 let last = performance.now();
-let accumulator = 0;
 
-function announce(text) {
-  if (status) status.textContent = text;
+function freshWorld(seed) {
+  return createWorld(createRandom(seed >>> 0));
+}
+
+function start() {
+  const seed = Number(new URLSearchParams(location.search).get('seed') || 1);
+  world = freshWorld(seed);
+  screen = SCREEN_PLAY;
+  acc = 0;
 }
 
 function frame(now) {
-  const elapsed = Math.min(0.25, (now - last) / 1000);
+  const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  const action = input.takeAction();
+  if (screen === SCREEN_TITLE && action & ACTION_CONFIRM) start();
+  if (screen === SCREEN_OVER && action & ACTION_CONFIRM) { screen = SCREEN_TITLE; best = Math.max(best, world.score); }
+  if (screen === SCREEN_PLAY && action & ACTION_PAUSE) screen = SCREEN_PAUSED;
+  else if (screen === SCREEN_PAUSED && action & ACTION_PAUSE) screen = SCREEN_PLAY;
+
   if (screen === SCREEN_PLAY) {
-    accumulator += elapsed;
-    while (accumulator >= STEP) {
-      const events = world.step(world, input, STEP);
-      accumulator -= STEP;
-      if (events & EVENT_HIT) announce('Emberfall: hit!');
-      if (events & EVENT_OVER) {
-        screen = SCREEN_OVER;
-        announce('Emberfall: game over');
-        break;
-      }
+    acc += dt;
+    while (acc >= STEP) {
+      const dir = input.direction();
+      const events = world.step(STEP, dir);
+      if (events & EVENT_HIT) { /* a hit landed: the renderer flashes the player */ }
+      if (events & EVENT_OVER) { screen = SCREEN_OVER; best = Math.max(best, world.score); }
+      acc -= STEP;
     }
   }
-  if (input.take(ACTION_CONFIRM)) {
-    if (screen === SCREEN_TITLE) {
-      screen = SCREEN_PLAY;
-      announce('Emberfall: survive the falling blocks');
-    } else if (screen === SCREEN_OVER) {
-      reset();
-    }
-  }
-  if (input.take(ACTION_PAUSE) && screen === SCREEN_PLAY) {
-    screen = SCREEN_PAUSED;
-    announce('Emberfall: paused');
-  } else if (input.take(ACTION_PAUSE) && screen === SCREEN_PAUSED) {
-    screen = SCREEN_PLAY;
-    announce('Emberfall: resumed');
-  }
-  renderer.draw(world, screen);
+
+  renderer.draw(screen, world, best);
+  status.textContent = screen === SCREEN_PLAY ? `Emberfall — day ${world.day}, score ${world.score}` : 'Emberfall';
   requestAnimationFrame(frame);
 }
 
-function reset() {
-  world.player.health = 100;
-  world.player.hunger = 100;
-  world.lives = LIVES;
-  world.score = 0;
-  world.blocks.length = 0;
-  world.coins.length = 0;
-  world.over = false;
-  screen = SCREEN_PLAY;
-  announce('Emberfall: a new run');
-}
-
-if (shot) {
-  stageShot(world, input, renderer, shot, random);
+const shot = new URLSearchParams(location.search).get('shot');
+if (shot && stageShot(shot, freshWorld, renderer)) {
   window.__shotReady = true;
 } else {
   requestAnimationFrame(frame);

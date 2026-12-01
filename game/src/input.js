@@ -11,13 +11,13 @@ const CONFIRM = new Set(['Space', 'Enter']);
 const PAUSE = new Set(['KeyP', 'Escape']);
 
 const held = new Set();
-const queued = { confirm: false, pause: false };
+const queue = [];
 
 function onKeyDown(event) {
-  if (event.repeat) return;
-  if (CONFIRM.has(event.code)) queued.confirm = true;
-  if (PAUSE.has(event.code)) queued.pause = true;
-  held.add(event.code);
+  if (LEFT.has(event.code) || RIGHT.has(event.code)) held.add(event.code);
+  if (CONFIRM.has(event.code)) queue.push(ACTION_CONFIRM);
+  if (PAUSE.has(event.code)) queue.push(ACTION_PAUSE);
+  if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
 }
 
 function onKeyUp(event) {
@@ -26,8 +26,7 @@ function onKeyUp(event) {
 
 function clear() {
   held.clear();
-  queued.confirm = false;
-  queued.pause = false;
+  queue.length = 0;
 }
 
 export function createInput(target) {
@@ -39,18 +38,8 @@ export function createInput(target) {
       if (held.has('ArrowRight') || held.has('KeyD')) return 1;
       return 0;
     },
-    take(action) {
-      if (action === ACTION_CONFIRM) {
-        const value = queued.confirm;
-        queued.confirm = false;
-        return value;
-      }
-      if (action === ACTION_PAUSE) {
-        const value = queued.pause;
-        queued.pause = false;
-        return value;
-      }
-      return false;
+    takeAction() {
+      return queue.shift() || 0;
     },
     dispose() {
       target.removeEventListener('keydown', onKeyDown);
