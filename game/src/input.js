@@ -13,16 +13,17 @@ const PAUSE = new Set(['KeyP', 'Escape']);
 const held = new Set();
 const queued = 0;
 
+function onKeyDown(event) {
+  if (LEFT.has(event.code) || RIGHT.has(event.code)) held.add(event.code);
+  if (CONFIRM.has(event.code)) queue |= ACTION_CONFIRM;
+  if (PAUSE.has(event.code)) queue |= ACTION_PAUSE;
+}
+
+function onKeyUp(event) {
+  held.delete(event.code);
+}
+
 export function createInput(target) {
-  function onKeyDown(event) {
-    if (event.repeat) return;
-    if (CONFIRM.has(event.code)) queued |= ACTION_CONFIRM;
-    if (PAUSE.has(event.code)) queued |= ACTION_PAUSE;
-    if (LEFT.has(event.code) || RIGHT.has(event.code)) held.add(event.code);
-  }
-  function onKeyUp(event) {
-    held.delete(event.code);
-  }
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
   return {
@@ -32,10 +33,14 @@ export function createInput(target) {
       if (held.has('ArrowRight') || held.has('KeyD')) dir += 1;
       return dir;
     },
-    take() {
-      const value = queued;
-      queued = 0;
+    takeAction() {
+      const value = queue;
+      queue = 0;
       return value;
+    },
+    dispose() {
+      target.removeEventListener('keydown', onKeyDown);
+      target.removeEventListener('keyup', onKeyUp);
     },
   };
 }

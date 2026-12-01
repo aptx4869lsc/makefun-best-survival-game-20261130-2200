@@ -12,26 +12,53 @@ export const EVENT_COIN = 2;
 export const EVENT_OVER = 4;
 
 export function createWorld(seed) {
-  const player = { x: FIELD.width / 2, y: FIELD.groundY - PLAYER.height, width: PLAYER.width, height: PLAYER.height };
+  const random = createRandom(seed);
+  const player = { x: FIELD.width / 2, y: FIELD.groundY - PLAYER.height, vy: 0, health: PLAYER.maxHealth, hunger: PLAYER.maxHunger };
+  const blocks = [];
+  const coins = [];
+  let score = 0;
+  let day = 0;
+  let over = false;
+
+  function spawn() {
+    if (blocks.length < 12) blocks.push({ x: random() * FIELD.width, y: -20, kind: KIND_BLOCK });
+    if (coins.length < 6) coins.push({ x: random() * FIELD.width, y: -20, kind: KIND_COIN });
+  }
+
   return {
-    player,
-    health: PLAYER.maxHealth,
-    hunger: PLAYER.maxHunger,
-    score: 0,
-    day: 1,
-    reset(seed) {
-      this.player.x = FIELD.width / 2;
-      this.health = PLAYER.maxHealth;
-      this.hunger = PLAYER.maxHunger;
-      this.score = 0;
-      this.day = 1;
-    },
+    player, blocks, coins, get score() { return score; }, get day() { return day; },
     step(dt, dir) {
-      this.player.x += dir * PLAYER.speed * dt;
-      this.hunger -= PLAYER.hungerRate * dt;
-      if (this.hunger <= 0) this.health -= PLAYER.starveDamage * dt;
-      if (this.health <= 0) return EVENT_OVER;
-      return 0;
+      let events = 0;
+      if (!over) {
+        player.x = Math.max(0, Math.min(FIELD.width - PLAYER.width, player.x + dir * PLAYER.speed * dt));
+        player.vy += PLAYER.gravity * dt;
+        player.y += player.vy * dt;
+        if (player.y > FIELD.groundY - PLAYER.height) { player.y = FIELD.groundY - PLAYER.height; player.vy = 0; }
+        player.hunger = Math.max(0, player.hunger - PLAYER.hungerRate * dt);
+        if (player.hunger <= 0) player.health = Math.max(0, player.health - PLAYER.starveRate * dt);
+        day += dt / 96;
+        spawn();
+        for (const block of blocks) {
+          block.y += BLOCK.fallSpeed * dt;
+          if (block.y > FIELD.height) block.y = -20;
+        }
+        for (const coin of coins) {
+          coin.y += BLOCK.fallSpeed * dt;
+          if (coin.y > FIELD.height) coin.y = -20;
+        }
+        for (const block of blocks) {
+          if (block.y + BLOCK.size > player.y && block.y < player.y + PLAYER.height &&
+              block.x + BLOCK.size > player.x && block.x < player.x + PLAYER.width) {
+            player.health -= 12;
+            events |= EVENT_HIT;
+            block.y = -20;
+          }
+        }
+        score += dt * 10 | 0;
+        if (player.health <= 0) over = true;
+        if (over) events |= EVENT_OVER;
+      }
+      return events;
     },
   };
 }

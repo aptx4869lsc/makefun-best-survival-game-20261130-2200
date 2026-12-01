@@ -10,16 +10,18 @@ const START_SECONDS = 5;
 const PLAY_SECONDS = 26;
 const END_LIMIT_SECONDS = 600;
 
-export function stageShot(world, renderer, name, seed) {
-  world.reset(seed);
-  let seconds = 0;
-  if (name === 'start') seconds = START_SECONDS;
-  else if (name === 'play') seconds = PLAY_SECONDS;
-  else seconds = END_LIMIT_SECONDS;
-  for (let i = 0; i < seconds / STEP; i += 1) {
-    const events = world.step(STEP, 0);
-    if (events & EVENT_OVER) break;
+export function stageShot(renderer, world, screen) {
+  const mode = new URLSearchParams(location.search).get('shot');
+  if (mode === 'start') {
+    renderer.draw(world, SCREEN_TITLE, 0);
+  } else if (mode === 'play') {
+    for (let t = 0; t < PLAY_SECONDS; t += STEP) world.step(STEP, 0);
+    renderer.draw(world, SCREEN_PLAY, 0);
+  } else {
+    for (let t = 0; t < END_LIMIT_SECONDS && screen === SCREEN_PLAY; t += STEP) {
+      if (world.step(STEP, 0) & EVENT_OVER) break;
+    }
+    renderer.draw(world, SCREEN_OVER, 0);
   }
-  renderer.draw(world, SCREEN_PLAY);
-  window.__shotReady = true;
+  return true;
 }

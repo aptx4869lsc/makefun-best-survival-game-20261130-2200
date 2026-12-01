@@ -10,17 +10,18 @@
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+//   MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 import { buildDossier } from './vendor/makefun-game.ts';
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const output = process.env.MAKEFUN_OUTPUT_DIR || '/output';
-mkdirSync(output, { recursive: true });
-cpSync(join(here, 'game'), join(output, 'game'), { recursive: true });
-cpSync(join(here, 'screenshots'), join(output, 'screenshots'), { recursive: true });
-writeFileSync(join(output, 'dossier.json'), buildDossier(output, {
+const out = process.env.MAKFUN_OUTPUT_DIR || process.env.MAKEFUN_OUTPUT_DIR || '/output';
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+writeFileSync(join(out, 'dossier.json'), buildDossier(out, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
