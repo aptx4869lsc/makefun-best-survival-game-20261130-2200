@@ -11,40 +11,31 @@ const CONFIRM = new Set(['Space', 'Enter']);
 const PAUSE = new Set(['KeyP', 'Escape']);
 
 const held = new Set();
-const queue = [];
-
-function onKeyDown(event) {
-  if (LEFT.has(event.code) || RIGHT.has(event.code)) held.add(event.code);
-  if (CONFIRM.has(event.code)) queue.push(ACTION_CONFIRM);
-  if (PAUSE.has(event.code)) queue.push(ACTION_PAUSE);
-  if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
-}
-
-function onKeyUp(event) {
-  held.delete(event.code);
-}
-
-function clear() {
-  held.clear();
-  queue.length = 0;
-}
+const queued = 0;
 
 export function createInput(target) {
+  function onKeyDown(event) {
+    if (event.repeat) return;
+    if (CONFIRM.has(event.code)) queued |= ACTION_CONFIRM;
+    if (PAUSE.has(event.code)) queued |= ACTION_PAUSE;
+    if (LEFT.has(event.code) || RIGHT.has(event.code)) held.add(event.code);
+  }
+  function onKeyUp(event) {
+    held.delete(event.code);
+  }
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
   return {
     direction() {
-      if (held.has('ArrowLeft') || held.has('KeyA')) return -1;
-      if (held.has('ArrowRight') || held.has('KeyD')) return 1;
-      return 0;
+      let dir = 0;
+      if (held.has('ArrowLeft') || held.has('KeyA')) dir -= 1;
+      if (held.has('ArrowRight') || held.has('KeyD')) dir += 1;
+      return dir;
     },
-    takeAction() {
-      return queue.shift() || 0;
-    },
-    dispose() {
-      target.removeEventListener('keydown', onKeyDown);
-      target.removeEventListener('keyup', onKeyUp);
-      clear();
+    take() {
+      const value = queued;
+      queued = 0;
+      return value;
     },
   };
 }

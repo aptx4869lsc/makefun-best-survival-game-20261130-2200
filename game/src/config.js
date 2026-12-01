@@ -11,30 +11,27 @@ export const PLAYER = {
   height: 46,
   speed: 268,
   jump: 620,
-  gravity: 1500,
+  gravity: 1900,
   maxHealth: 100,
   maxHunger: 100,
   hungerRate: 0.55,
-  regen: 1.6,
+  starveDamage: 3.2,
 };
 
 export const DAY_LENGTH = 96;
 
 export const PALETTE = {
-  skyDay: '#8fd3e8',
-  skyDusk: '#e8a25f',
-  skyNight: '#1c2340',
-  ground: '#4a3526',
-  grass: '#5d8f3c',
-  wood: '#7a5230',
-  stone: '#8b8f96',
-  ember: '#ff8c3b',
-  player: '#f2e8d5',
-  hud: '#101820',
+  day: '#8fd3e8',
+  dusk: '#e8a15c',
+  night: '#1a1f3a',
+  ground: '#4a3b2a',
+  grass: '#5d7a34',
+  player: '#f2e2c4',
+  ember: '#ff7a3c',
 };
 
 export const FONT = '16px monospace';
 
 export const LIVES = 3;
 
-export const BEST_KEY = 'emberfall.best';
+export const BEST_KEY = 'emberfall-best';

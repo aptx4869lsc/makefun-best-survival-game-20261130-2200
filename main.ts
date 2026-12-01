@@ -11,19 +11,18 @@
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 import { buildDossier } from './vendor/makefun-game.ts';
-import { cpSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = resolve(process.env.MAKFUN_OUTPUT_DIR || process.env.MAKEFUN_OUTPUT_DIR || '/output');
-mkdirSync(out, { recursive: true });
-cpSync(resolve(here, 'game'), resolve(out, 'game'), { recursive: true });
-cpSync(resolve(here, 'screenshots'), resolve(out, 'screenshots'), { recursive: true });
-writeFileSync(resolve(out, 'dossier.json'), buildDossier(out, {
+const output = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+mkdirSync(output, { recursive: true });
+cpSync(join(here, 'game'), join(output, 'game'), { recursive: true });
+cpSync(join(here, 'screenshots'), join(output, 'screenshots'), { recursive: true });
+writeFileSync(join(output, 'dossier.json'), buildDossier(output, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
 }));
-console.log(`Emberfall handed in: ${out}`);

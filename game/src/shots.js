@@ -10,36 +10,16 @@ const START_SECONDS = 5;
 const PLAY_SECONDS = 26;
 const END_LIMIT_SECONDS = 600;
 
-function autopilot(world) {
-  const p = world.player;
-  let dir = 0;
-  for (const o of world.objects) {
-    if (o.kind !== KIND_BLOCK) continue;
-    if (o.y + o.size > p.y - 40 && o.y < p.y + p.height + 40) {
-      if (Math.abs(o.x - p.x) < 90) dir = o.x > p.x ? -1 : 1;
-    }
+export function stageShot(world, renderer, name, seed) {
+  world.reset(seed);
+  let seconds = 0;
+  if (name === 'start') seconds = START_SECONDS;
+  else if (name === 'play') seconds = PLAY_SECONDS;
+  else seconds = END_LIMIT_SECONDS;
+  for (let i = 0; i < seconds / STEP; i += 1) {
+    const events = world.step(STEP, 0);
+    if (events & EVENT_OVER) break;
   }
-  return dir;
-}
-
-export function stageShot(name, freshWorld, renderer) {
-  if (name === 'start') {
-    const world = freshWorld(1);
-    renderer.draw(SCREEN_TITLE, world, 0);
-    renderer.draw(SCREEN_TITLE, world, 0);
-    return true;
-  }
-  if (name === 'play' || name === 'end') {
-    const world = freshWorld(1);
-    const limit = name === 'play' ? PLAY_SECONDS : END_LIMIT_SECONDS;
-    let t = 0;
-    while (t < limit && !(world.events & EVENT_OVER)) {
-      world.step(STEP, autopilot(world));
-      t += STEP;
-    }
-    renderer.draw(SCREEN_PLAY, world, 0);
-    renderer.draw(SCREEN_PLAY, world, 0);
-    return true;
-  }
-  return false;
+  renderer.draw(world, SCREEN_PLAY);
+  window.__shotReady = true;
 }

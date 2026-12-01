@@ -11,56 +11,38 @@ import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
 
-const canvas = document.getElementById('game');
-const status = document.getElementById('status');
+const canvas = document.querySelector('#game');
 const renderer = createRenderer(canvas);
 const input = createInput(window);
-
-let world = null;
+const world = createWorld(1);
 let screen = SCREEN_TITLE;
 let best = Number(localStorage.getItem(BEST_KEY) || 0);
-let acc = 0;
-let last = performance.now();
-
-function freshWorld(seed) {
-  return createWorld(createRandom(seed >>> 0));
-}
-
-function start() {
-  const seed = Number(new URLSearchParams(location.search).get('seed') || 1);
-  world = freshWorld(seed);
-  screen = SCREEN_PLAY;
-  acc = 0;
-}
 
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
-  const action = input.takeAction();
-  if (screen === SCREEN_TITLE && action & ACTION_CONFIRM) start();
-  if (screen === SCREEN_OVER && action & ACTION_CONFIRM) { screen = SCREEN_TITLE; best = Math.max(best, world.score); }
-  if (screen === SCREEN_PLAY && action & ACTION_PAUSE) screen = SCREEN_PAUSED;
-  else if (screen === SCREEN_PAUSED && action & ACTION_PAUSE) screen = SCREEN_PLAY;
-
-  if (screen === SCREEN_PLAY) {
-    acc += dt;
-    while (acc >= STEP) {
-      const dir = input.direction();
-      const events = world.step(STEP, dir);
-      if (events & EVENT_HIT) { /* a hit landed: the renderer flashes the player */ }
-      if (events & EVENT_OVER) { screen = SCREEN_OVER; best = Math.max(best, world.score); }
-      acc -= STEP;
+  const action = input.take();
+  if (action & ACTION_PAUSE && screen === SCREEN_PLAY) screen = SCREEN_PAUSED;
+  else if (action & ACTION_PAUSE && screen === SCREEN_PAUSED) screen = SCREEN_PLAY;
+  if (action & ACTION_CONFIRM) {
+    if (screen === SCREEN_TITLE || screen === SCREEN_OVER) {
+      world.reset(1);
+      screen = SCREEN_PLAY;
     }
   }
-
-  renderer.draw(screen, world, best);
-  status.textContent = screen === SCREEN_PLAY ? `Emberfall — day ${world.day}, score ${world.score}` : 'Emberfall';
+  if (screen === SCREEN_PLAY) {
+    const events = world.step(STEP, input.direction());
+    if (events & EVENT_OVER) {
+      best = Math.max(best, world.score);
+      localStorage.setItem(BEST_KEY, String(best));
+      screen = SCREEN_OVER;
+    }
+  }
+  renderer.draw(world, screen);
   requestAnimationFrame(frame);
 }
 
-const shot = new URLSearchParams(location.search).get('shot');
-if (shot && stageShot(shot, freshWorld, renderer)) {
-  window.__shotReady = true;
+const params = new URLSearchParams(location.search);
+if (params.get('shot')) {
+  stageShot(world, renderer, params.get('shot'), Number(params.get('seed') || 1));
 } else {
   requestAnimationFrame(frame);
 }
