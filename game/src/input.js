@@ -5,42 +5,42 @@
 export const ACTION_CONFIRM = 1;
 export const ACTION_PAUSE = 2;
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
+export const LEFT = new Set(['ArrowLeft', 'KeyA']);
+export const RIGHT = new Set(['ArrowRight', 'KeyD']);
+export const JUMP = new Set(['ArrowUp', 'KeyW', 'Space']);
+export const CONFIRM = new Set(['Space', 'Enter']);
+export const PAUSE = new Set(['KeyP', 'Escape']);
+export const GATHER = new Set(['KeyE']);
+export const CRAFT = new Set(['KeyC']);
 
 const held = new Set();
 const queued = 0;
-
-function onKeyDown(event) {
-  if (LEFT.has(event.code) || RIGHT.has(event.code)) held.add(event.code);
-  if (CONFIRM.has(event.code)) queue |= ACTION_CONFIRM;
-  if (PAUSE.has(event.code)) queue |= ACTION_PAUSE;
-}
-
-function onKeyUp(event) {
-  held.delete(event.code);
-}
+let confirm = 0;
+let pause = 0;
+let gather = 0;
+let craft = 0;
 
 export function createInput(target) {
+  const onKeyDown = (event) => {
+    if (event.repeat) return;
+    held.add(event.code);
+    if (CONFIRM.has(event.code)) confirm |= ACTION_CONFIRM;
+    if (PAUSE.has(event.code)) pause |= ACTION_PAUSE;
+    if (GATHER.has(event.code)) gather |= 1;
+    if (CRAFT.has(event.code)) craft |= 1;
+    if (LEFT.has(event.code) || RIGHT.has(event.code) || JUMP.has(event.code)) event.preventDefault();
+  };
+  const onKeyUp = (event) => { held.delete(event.code); };
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
   return {
-    direction() {
-      let dir = 0;
-      if (held.has('ArrowLeft') || held.has('KeyA')) dir -= 1;
-      if (held.has('ArrowRight') || held.has('KeyD')) dir += 1;
-      return dir;
-    },
-    takeAction() {
-      const value = queue;
-      queue = 0;
-      return value;
-    },
-    dispose() {
-      target.removeEventListener('keydown', onKeyDown);
-      target.removeEventListener('keyup', onKeyUp);
-    },
+    heldLeft() { return held.has('ArrowLeft') || held.has('KeyA'); },
+    heldRight() { return held.has('ArrowRight') || held.has('KeyD'); },
+    heldJump() { return held.has('ArrowUp') || held.has('KeyW') || held.has('Space'); },
+    takeConfirm() { const v = confirm; confirm = 0; return v; },
+    takePause() { const v = pause; pause = 0; return v; },
+    takeGather() { const v = gather; gather = 0; return v; },
+    takeCraft() { const v = craft; craft = 0; return v; },
+    end() { target.removeEventListener('keydown', onKeyDown); target.removeEventListener('keyup', onKeyUp); },
   };
 }

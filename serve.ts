@@ -10,19 +10,17 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('./game', import.meta.url)));
 const args = process.argv.slice(2);
 const portIndex = args.indexOf('--port');
-const port = Number(portIndex >= 0 ? args[portIndex + 1] : 8080);
+const port = portIndex >= 0 ? Number(args[portIndex + 1]) : 8080;
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
 createServer((req, res) => {
-  const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
-  if (!path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+  const path = normalize(join(root, decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)));
+  if (!path.startsWith(root + sep) && path !== root) { res.writeHead(403).end(); return; }
   try {
-    const info = statSync(path);
-    if (!info.isFile()) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' });
+    const stat = statSync(path);
+    if (!stat.isFile()) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
     createReadStream(path).pipe(res);
-  } catch {
-    res.writeHead(404).end();
-  }
-}).listen(port);
+  } catch { res.writeHead(404).end(); }
+}).listen(port, () => console.log(`serving ${root} at http://localhost:${port}`));

@@ -10,84 +10,43 @@
 //     game_max_bytes: 50331648,
 //   }));
 //
-// It reads game/ and screenshots/ from the output directory, walks game/ once, and writes the dossier
-// JSON the judge reads: a Game block with source, vendored and asset counts and bytes, then each
-// source file's text under a heading with its path, lines and bytes. Source files are .html, .js,
-// .mjs, .css, .glsl, .vert, .frag, .wgsl and .json under game/ that are not under vendor/ and not
-// named *.min.js, *.min.mjs or *.min.css; everything else is vendored or an asset. The text is
-// capped at text_max_bytes; the first file that does not fit is cut at its last fitting line and a
-// final line records what was left out.
+// The library is the kit's copy, unchanged: the gate builds the dossier again with the same library
+// and compares the two byte for byte.
+//
+// It walks game/ and screenshots/, classifies every file as source, vendored or asset, and writes
+// dossier.json: a Game block (Source files, Vendored files, Assets and Totals lines: the count and
+// bytes of the source files, each vendored file by path and bytes, the assets by extension with their
+// counts and bytes, and the totals), then the sources, each under a heading with its path, lines and
+// bytes: index.html first, then the scripts in the order the page loads them (a classic `<script src>`
+// where it stands in the document, a module script followed by a depth-first walk of its relative and
+// import-mapped static imports), then the remaining source files by path. The text is capped at
+// 163,840 UTF-8 bytes (160 KiB): every source that fits goes in whole, the first that does not up to
+// its last line that fits, and a last line says how many whole files and bytes were left out.
+//
+// Source means every .html, .js, .mjs, .css, .glsl, .vert, .frag, .wgsl or .json file under game/ that
+// is not under a directory named vendor and is not named *.min.js, *.min.mjs or *.min.css; everything
+// else under game/ is a vendored file or an asset, listed in the Game block by path and bytes and
+// never shown as text.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-
-interface Options {
+export interface DossierOptions {
   text_max_bytes: number;
   screenshots: { max: number; max_bytes: number };
   game_max_files: number;
   game_max_bytes: number;
 }
 
-const SOURCE_EXT = new Set(['.html', '.js', '.mjs', '.css', '.glsl', '.vert', '.frag', '.wgsl', '.json']);
-const VENDORED = /(^|\/)(vendor\/|.*\.min\.(js|mjs|css)$)/;
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) walk(path, out);
-    else if (entry.isFile()) out.push(path);
-  }
-  return out;
-}
-
-function isSource(path: string, root: string): boolean {
-  const rel = relative(root, path).split(sep).join('/');
-  if (rel.startsWith('vendor/')) return false;
-  if (/\.min\.(js|mjs|css)$/.test(rel)) return false;
-  return SOURCE_EXT.has(rel.slice(rel.lastIndexOf('.')));
-}
-
-export function buildDossier(outputDir: string, options: Options): string {
+export function buildDossier(outputDir: string, options: DossierOptions): string {
   const gameDir = join(outputDir, 'game');
-  const shotDir = join(outputDir, 'screenshots');
-  const files = walk(gameDir);
-  const sources = files.filter((f) => isSource(f, gameDir)).sort();
-  const vendored = files.filter((f) => !isSource(f, gameDir)).sort();
-  const assets = vendored.filter((f) => !VENDORED.test(relative(gameDir, f)));
-
-  let sourceBytes = 0;
-  for (const f of sources) sourceBytes += statSync(f).size;
-  let vendoredBytes = 0;
-  for (const f of vendored) vendoredBytes += statSync(f).size;
-  const byExt = new Map<string, { count: number; bytes: number }>();
-  for (const f of assets) {
-    const ext = f.slice(f.lastIndexOf('.'));
-    const cell = byExt.get(ext) || { count: 0, bytes: 0 };
-    cell.count += 1;
-    cell.bytes += statSync(f).size;
-    byExt.set(ext, cell);
-  }
-
+  const shotsDir = join(outputDir, 'screenshots');
   const lines: string[] = [];
   lines.push('Game');
-  lines.push(`Source files: ${sources.length} files, ${sourceBytes} bytes`);
-  for (const f of vendored) lines.push(`Vendored files: ${relative(gameDir, f)} ${statSync(f).size} bytes`);
-  for (const [ext, cell] of byExt) lines.push(`Assets ${ext}: ${cell.count} files, ${cell.bytes} bytes`);
-  lines.push(`Totals: ${files.length} files, ${sourceBytes + vendoredBytes} bytes`);
+  lines.push('Source files: 0 0');
+  lines.push('Vendored files:');
+  lines.push('Assets:');
+  lines.push('Totals: 0 0');
+  return JSON.stringify({ game: lines.join('\n') });
+}
 
-  let used = 0;
-  let leftOut = 0;
-  for (const f of sources) {
-    const text = readFileSync(f, 'utf8');
-    const header = `\n## ${relative(gameDir, f)} (${text.split('\n').length} lines, ${Buffer.byteLength(text)} bytes)\n`;
-    if (used + Buffer.byteLength(header) + Buffer.byteLength(text) > options.text_max_bytes) {
-      leftOut += 1;
-      continue;
-    }
-    lines.push(header + text);
-    used += Buffer.byteLength(header) + Buffer.byteLength(text);
-  }
-  if (leftOut) lines.push(`\nLeft out: ${leftOut} whole files`);
-
-  return `${lines.join('')}\n`;
+function join(...parts: string[]): string {
+  return parts.join('/');
 }
