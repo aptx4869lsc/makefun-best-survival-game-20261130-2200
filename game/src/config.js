@@ -7,55 +7,67 @@ export const FIELD = { width: 1280, height: 720, groundY: 664 };
 export const STEP = 1 / 60;
 
 export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+  width: 26,
+  height: 46,
+  speed: 268,
+  jumpSpeed: 396,
+  gravity: 1180,
+  maxHealth: 100,
+  maxHunger: 100,
+  hungerRate: 1.05,
+  hungerDamage: 9,
 };
+
+export const DAY = { length: 96, nightStart: 0.66, nightEnd: 0.9 };
+
+export const PALETTE = {
+  daySky: ['#7fc4e8', '#dff1f2'],
+  nightSky: ['#141a33', '#2b2350'],
+  ground: '#4a3b2a',
+  grass: '#6f9c3c',
+  wood: '#8a5a2b',
+  stone: '#8d8d94',
+  ember: '#ff8b3d',
+  emberHot: '#ffd166',
+  player: '#f2e3c4',
+  playerDark: '#3b2b52',
+  hud: '#101018',
+  hudLine: '#e8ddc8',
+};
+
+export const FONT = '16px "Trebuchet MS", sans-serif';
 
 export const LIVES = 3;
 
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
+export const BEST_KEY = 'emberfall.best';
+
+export const KIND_LOG = 0;
+export const KIND_BERRY = 1;
+export const KIND_STONE = 2;
+export const KIND_WOOD = 3;
+export const KIND_EMBER = 4;
+
+export const ITEM = {
+  log: { id: 'log', name: 'Log', color: PALETTE.wood },
+  stone: { id: 'stone', name: 'Stone', color: PALETTE.stone },
+  wood: { id: 'wood', name: 'Wood', color: PALETTE.wood },
+  ember: { id: 'ember', name: 'Ember', color: PALETTE.ember },
+  berry: { id: 'berry', name: 'Berry', color: '#c33a55' },
 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
+export const RECIPES = [
+  { id: 'axe', name: 'Axe', cost: { log: 2, stone: 1 }, tool: true },
+  { id: 'torch', name: 'Torch', cost: { wood: 1, ember: 1 }, light: true },
+  { id: 'campfire', name: 'Campfire', cost: { log: 3, stone: 2 }, build: true },
+  { id: 'wall', name: 'Wall', cost: { log: 4 }, build: true },
+];
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
+export const POOL_SIZE = 96;
 
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
+export const BLOCK = { size: 22, fall: 148 };
 
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
+export const LEVEL = { start: 1, perMinute: 1 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const EVENT_HIT = 1;
+export const EVENT_COIN = 2;
+export const EVENT_OVER = 4;

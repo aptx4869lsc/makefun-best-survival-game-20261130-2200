@@ -11,124 +11,74 @@ import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
-
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
-
-const canvas = document.getElementById('game');
-const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
+const canvas = document.querySelector('#game');
+const status = document.querySelector('#status');
+const params = new URLSearchParams(location.search);
+const seed = Number(params.get('seed') || 1);
+const shot = params.get('shot') || '';
+const random = createRandom(seed);
+const world = createWorld(random);
+const input = createInput(window);
 const renderer = createRenderer(canvas);
 
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
-  }
+let screen = SCREEN_TITLE;
+let last = performance.now();
+let accumulator = 0;
+
+function announce(text) {
+  if (status) status.textContent = text;
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
-  }
-}
-
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
-}
-
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
-
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
-  }
-
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
-  }
-
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
-
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
-    }
-  }
-
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
-    }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
+function frame(now) {
+  const elapsed = Math.min(0.25, (now - last) / 1000);
+  last = now;
+  if (screen === SCREEN_PLAY) {
+    accumulator += elapsed;
+    while (accumulator >= STEP) {
+      const events = world.step(world, input, STEP);
+      accumulator -= STEP;
+      if (events & EVENT_HIT) announce('Emberfall: hit!');
+      if (events & EVENT_OVER) {
+        screen = SCREEN_OVER;
+        announce('Emberfall: game over');
+        break;
       }
-    } else {
-      accumulator = 0;
     }
-    renderer.draw(world.state, screen, best);
   }
-
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
+  if (input.take(ACTION_CONFIRM)) {
+    if (screen === SCREEN_TITLE) {
+      screen = SCREEN_PLAY;
+      announce('Emberfall: survive the falling blocks');
+    } else if (screen === SCREEN_OVER) {
+      reset();
     }
-  });
-
-  announce('Block Dodger. Press Space or click to start.');
+  }
+  if (input.take(ACTION_PAUSE) && screen === SCREEN_PLAY) {
+    screen = SCREEN_PAUSED;
+    announce('Emberfall: paused');
+  } else if (input.take(ACTION_PAUSE) && screen === SCREEN_PAUSED) {
+    screen = SCREEN_PLAY;
+    announce('Emberfall: resumed');
+  }
+  renderer.draw(world, screen);
   requestAnimationFrame(frame);
 }
 
-if (shot) runShot(shot);
-else runGame();
+function reset() {
+  world.player.health = 100;
+  world.player.hunger = 100;
+  world.lives = LIVES;
+  world.score = 0;
+  world.blocks.length = 0;
+  world.coins.length = 0;
+  world.over = false;
+  screen = SCREEN_PLAY;
+  announce('Emberfall: a new run');
+}
+
+if (shot) {
+  stageShot(world, input, renderer, shot, random);
+  window.__shotReady = true;
+} else {
+  requestAnimationFrame(frame);
+}
